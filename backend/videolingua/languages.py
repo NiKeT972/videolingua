@@ -16,6 +16,32 @@ class Language:
     def indic(self) -> bool:
         return self.sarvam_code is not None and self.code != "en"
 
+    @property
+    def flores(self) -> str | None:
+        """IndicTrans2 language tag, if IndicTrans2 handles this language."""
+        return FLORES.get(self.code)
+
+    @property
+    def xtts(self) -> bool:
+        """Whether XTTS v2 can clone a voice in this language."""
+        return self.code in XTTS_LANGS
+
+
+FLORES = {
+    "en": "eng_Latn",
+    "hi": "hin_Deva",
+    "mr": "mar_Deva",
+    "bn": "ben_Beng",
+    "gu": "guj_Gujr",
+    "kn": "kan_Knda",
+    "ml": "mal_Mlym",
+    "ta": "tam_Taml",
+    "te": "tel_Telu",
+    "pa": "pan_Guru",
+    "od": "ory_Orya",
+}
+XTTS_LANGS = {"en", "es", "fr", "de", "ja", "hi"}
+
 
 LANGUAGES: dict[str, Language] = {
     lang.code: lang

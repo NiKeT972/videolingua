@@ -78,6 +78,7 @@ export interface Health {
   status: string;
   ffmpeg: boolean;
   access_code_required: boolean;
+  engines?: { transcribe: string; translate: string; voice_clone: boolean };
   providers: { groq: boolean; sarvam: boolean; lipsync: boolean; edge_tts: boolean };
 }
 

@@ -105,6 +105,12 @@ class SarvamVoice:
 
 
 def choose_voice(settings: Settings, target: Language, preference: str):
+    if preference == "xtts" or (preference == "auto" and settings.xtts_enabled and target.xtts):
+        if not target.xtts:
+            raise ProviderError(f"XTTS voice cloning does not support {target.name}.")
+        from videolingua.providers.local import XTTSVoice
+
+        return XTTSVoice(settings)
     if preference == "sarvam":
         if not target.sarvam_code:
             raise ProviderError(f"Sarvam TTS does not support {target.name}.")

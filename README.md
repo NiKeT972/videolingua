@@ -82,6 +82,43 @@ npm run dev                                          # http://localhost:3000
 | `SARVAM_API_KEY` | Better Indian-language translation and voices; Punjabi and Odia voices | Free credits, then paid |
 | `FAL_KEY` | Lip-sync | Paid per minute of video |
 
+## Local mode (laptop, no API keys, voice cloning)
+
+The same pipeline can run its models on your own CPU instead of calling APIs:
+
+| Stage | Local engine | Notes |
+| --- | --- | --- |
+| Transcribe | faster-whisper `small` (int8) | Roughly real time on a modern laptop CPU |
+| Translate | IndicTrans2 distilled (200M / 320M) | Indian languages and English. Other pairs still use Groq if a key is set |
+| Voice | XTTS v2 | **Clones the original speaker's voice** from 8–15 s of their speech. English, Hindi, French, Spanish, German, Japanese. Slow on CPU: budget a few minutes per minute of video |
+
+```powershell
+.\scripts\setup.ps1          # if not done already
+.\scripts\setup-local.ps1    # installs the engines, walks you through the IndicTrans2 access step,
+                             # writes the settings and downloads + tests every model (~3-4 GB)
+.\scripts\dev.ps1
+```
+
+Then choose **"Clone the original voice"** as the voice engine. You can check the engines
+any time with `python -m videolingua.local_check --voice-sample some_speech.wav`.
+
+How it is built:
+
+- Each model runs in a short-lived worker process (`backend/videolingua/workers/`), so the API
+  stays light and model memory is freed after every stage.
+- IndicTrans2 needs `transformers 4.51` while XTTS needs `4.57+`, so IndicTrans2 gets its own
+  virtual environment (`INDICTRANS2_PYTHON`). Everything else shares one.
+- IndicTrans2's official pre/post-processing package only ships Linux builds, so
+  `workers/indic_processor.py` is a plain-Python port of it (MIT, AI4Bharat). It handles
+  numbers, emails and URLs as placeholders and the Devanagari round trip the model expects.
+- The voice-clone reference is built automatically from the longest transcribed speech
+  segments of the video, and saved with the results so you can hear what the model learned
+  from.
+
+Licences: IndicTrans2 and faster-whisper are MIT. XTTS v2 is under the **non-commercial**
+Coqui Public Model License, so voice cloning is off until you set `COQUI_TOS_AGREED=true`.
+The deployed demo uses the API engines.
+
 ## Deploy
 
 - **API on Render (free):** New → Blueprint → pick this repo. `render.yaml` builds `backend/`
@@ -133,7 +170,8 @@ scripts/              Windows setup and dev launchers
 
 ## Limitations
 
-- Voices are natural but not clones of the original speaker.
+- On the hosted demo, voices are natural but not clones of the original speaker; cloning
+  runs in local mode (XTTS) for six languages.
 - One voice per video; there is no speaker diarization yet.
 - Keeping the original audio underneath also keeps the original voice faintly; there is no
   music/voice separation yet.

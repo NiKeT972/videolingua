@@ -146,6 +146,9 @@ export default function Home() {
                 <option value="auto">Automatic</option>
                 {targetLang?.voices.includes("edge") && <option value="edge">Microsoft Edge (free)</option>}
                 {targetLang?.voices.includes("sarvam") && <option value="sarvam">Sarvam Bulbul</option>}
+                {targetLang?.voices.includes("xtts") && (
+                  <option value="xtts">Clone the original voice (XTTS, local)</option>
+                )}
               </select>
             </div>
           </div>
@@ -230,10 +233,20 @@ export default function Home() {
           {health ? (
             <ul className="mt-3 space-y-1.5 text-sm">
               <Check ok={health.ffmpeg} label="FFmpeg" />
-              <Check ok={health.providers.groq} label="Groq (speech + translation)" />
+              <Check
+                ok={health.providers.groq}
+                label="Groq (speech + translation)"
+                optional={health.engines?.transcribe === "local-whisper"}
+              />
               <Check ok={health.providers.sarvam} label="Sarvam (Indian languages)" optional />
               <Check ok={health.providers.edge_tts} label="Edge voices" />
               <Check ok={health.providers.lipsync} label="Lip-sync (fal.ai)" optional />
+              {health.engines && (
+                <li className="pt-2 text-xs text-slate-500">
+                  Speech: {health.engines.transcribe} · Translation: {health.engines.translate}
+                  {health.engines.voice_clone ? " · Voice cloning on" : ""}
+                </li>
+              )}
             </ul>
           ) : (
             <p className="mt-3 text-sm text-slate-500">{offline ? "Offline" : "Checking…"}</p>

@@ -49,7 +49,7 @@ class JobOptions(BaseModel):
     target_language: str
     source_language: str = "auto"
     voice_gender: Literal["female", "male"] = "female"
-    tts_provider: Literal["auto", "edge", "sarvam"] = "auto"
+    tts_provider: Literal["auto", "edge", "sarvam", "xtts"] = "auto"
     subtitles: bool = True
     lipsync: bool = False
     original_audio_volume: float = Field(0.0, ge=0.0, le=0.5)

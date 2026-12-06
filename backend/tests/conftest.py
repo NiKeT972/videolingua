@@ -86,7 +86,8 @@ class FakeTranslator:
 class FakeVoice:
     name = "fake-voice"
 
-    def synthesize(self, lines, target, gender, out_dir):
+    def synthesize(self, lines, target, gender, out_dir, reference=None):
+        self.reference = reference
         # Make the second line too long for its slot so timing has to speed it up.
         return {i: write_tone(out_dir / f"raw_{i:04d}.wav", 2.3 if i == 1 else 1.0) for i in lines}
 

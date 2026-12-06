@@ -128,6 +128,17 @@ def parse_llm_translations(content: str) -> dict[int, str]:
 
 
 def choose_translator(settings: Settings, source: Language, target: Language):
+    if settings.translate_engine == "local":
+        if source.flores and target.flores:
+            from videolingua.providers.local import LocalIndicTrans2
+
+            return LocalIndicTrans2(settings)
+        if settings.groq_api_key:  # IndicTrans2 only covers Indian languages + English
+            return GroqTranslator(settings.groq_api_key, settings.groq_llm_model)
+        raise ProviderError(
+            f"Local translation covers Indian languages and English only; {source.name} -> "
+            f"{target.name} needs GROQ_API_KEY."
+        )
     if source.sarvam_code and target.sarvam_code and settings.sarvam_api_key:
         return SarvamTranslator(settings.sarvam_api_key, settings.sarvam_translate_model)
     if settings.groq_api_key:

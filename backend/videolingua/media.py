@@ -59,6 +59,27 @@ def extract_speech_audio(video: Path, out: Path) -> Path:
     return out
 
 
+def extract_wav(video: Path, out: Path, rate: int = 22050) -> Path:
+    """Mono 16-bit WAV of the original audio (used for the voice-clone reference)."""
+    run(
+        [
+            _bin("ffmpeg"),
+            "-y",
+            "-i",
+            str(video),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            str(rate),
+            "-c:a",
+            "pcm_s16le",
+            str(out),
+        ]
+    )
+    return out
+
+
 TRIM_SILENCE = (
     "silenceremove=start_periods=1:start_threshold=-45dB,"
     "areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse"

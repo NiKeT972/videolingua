@@ -18,6 +18,7 @@ from videolingua.models import Job
 from videolingua.pipeline import qa as qa_module
 from videolingua.pipeline import subtitles, timing
 from videolingua.pipeline.assemble import build_track
+from videolingua.pipeline.reference import build_reference
 from videolingua.providers import ProviderError
 from videolingua.providers.lipsync import FalLipsync
 from videolingua.providers.stt import GroqTranscriber
@@ -43,8 +44,15 @@ class Providers:
 
 
 def default_providers(settings: Settings) -> Providers:
+    def transcriber():
+        if settings.stt_engine == "local":
+            from videolingua.providers.local import LocalWhisper
+
+            return LocalWhisper(settings)
+        return GroqTranscriber(settings.groq_api_key, settings.groq_stt_model)
+
     return Providers(
-        transcriber=lambda: GroqTranscriber(settings.groq_api_key, settings.groq_stt_model),
+        transcriber=transcriber,
         translator_for=lambda s, t: choose_translator(settings, s, t),
         voice_for=lambda t, pref: choose_voice(settings, t, pref),
         lipsync=lambda: FalLipsync(settings.fal_key, settings.fal_lipsync_model),
@@ -156,7 +164,15 @@ class Runner:
         with self.stage(job, "voice"):
             voice = self.providers.voice_for(target, opts.tts_provider)
             job.providers["voice"] = voice.name
-            raw = voice.synthesize(lines, target, opts.voice_gender, tts_dir)
+            reference = None
+            if getattr(voice, "needs_reference", False):
+                reference = build_reference(
+                    media.extract_wav(video, work / "source_22k.wav"),
+                    job.segments,
+                    results / "speaker_reference.wav",
+                )
+                job.artifacts["Speaker reference (voice clone)"] = reference.name
+            raw = voice.synthesize(lines, target, opts.voice_gender, tts_dir, reference=reference)
             clean = {
                 i: media.normalize_clip(p, tts_dir / f"clip_{i:04d}.wav", SAMPLE_RATE) for i, p in raw.items()
             }

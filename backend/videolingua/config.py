@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -22,6 +23,17 @@ class Settings(BaseSettings):
     sarvam_speaker_female: str = "priya"
     sarvam_speaker_male: str = "shubh"
     fal_lipsync_model: str = "fal-ai/sync-lipsync/v2"
+
+    # Local engines (laptop mode). See README "Local mode".
+    stt_engine: Literal["groq", "local"] = "groq"
+    whisper_model: str = "small"
+    translate_engine: Literal["api", "local"] = "api"
+    xtts_enabled: bool = False
+    coqui_tos_agreed: bool = False
+    # Python interpreters for the workers; empty = the interpreter running the API.
+    local_python: str = ""
+    indictrans2_python: str = ""
+    worker_timeout_seconds: int = 3600
 
     # Storage and limits
     data_dir: Path = Path("data")

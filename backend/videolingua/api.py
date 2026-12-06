@@ -50,6 +50,11 @@ def create_app(settings: Settings | None = None, providers: Providers | None = N
             "version": __version__,
             "ffmpeg": ffmpeg_ok,
             "access_code_required": bool(settings.access_code),
+            "engines": {
+                "transcribe": "local-whisper" if settings.stt_engine == "local" else "groq-whisper",
+                "translate": "local-indictrans2" if settings.translate_engine == "local" else "api",
+                "voice_clone": settings.xtts_enabled,
+            },
             "providers": {
                 "groq": bool(settings.groq_api_key),
                 "sarvam": bool(settings.sarvam_api_key),
@@ -67,6 +72,8 @@ def create_app(settings: Settings | None = None, providers: Providers | None = N
                 voices.append("edge")
             if lang.sarvam_code and settings.sarvam_api_key:
                 voices.append("sarvam")
+            if lang.xtts and settings.xtts_enabled:
+                voices.append("xtts")
             out.append(
                 {
                     "code": lang.code,
