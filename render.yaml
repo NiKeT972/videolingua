@@ -1,0 +1,29 @@
+# Render Blueprint: free Docker web service for the VideoLingua API.
+# Secrets (GROQ_API_KEY, ACCESS_CODE, optional SARVAM_API_KEY / FAL_KEY) are entered in the Render dashboard.
+services:
+  - type: web
+    name: videolingua-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATA_DIR
+        value: /tmp/videolingua
+      - key: MAX_WORKERS
+        value: "1"
+      - key: MAX_UPLOAD_MB
+        value: "100"
+      - key: CORS_ORIGINS
+        value: http://localhost:3000
+      - key: CORS_ORIGIN_REGEX
+        value: https://videolingua[a-z0-9-]*[.]vercel[.]app
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ACCESS_CODE
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: FAL_KEY
+        sync: false

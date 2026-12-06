@@ -1,0 +1,37 @@
+[project]
+name = "videolingua"
+version = "0.1.0"
+description = "AI video dubbing: transcribe, translate, QA, voice, subtitles and optional lip-sync"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "python-multipart>=0.0.9",
+    "httpx>=0.27",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "edge-tts>=7.0",
+]
+
+[project.optional-dependencies]
+lipsync = ["fal-client>=1.0"]
+dev = ["pytest>=8", "respx>=0.21", "ruff>=0.6"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["videolingua*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]  # FastAPI File()/Form() defaults are idiomatic
