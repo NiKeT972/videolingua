@@ -5,7 +5,7 @@ import { formatTime } from "@/lib/api";
 
 /**
  * Two lanes on a shared time axis: where the original speaker talked, and where each dubbed
- * line landed. Lines that had to be sped up are drawn darker; lines that start late show a
+ * line landed. Lines that had to be sped up are drawn in orange; lines that start late show a
  * thin connector back to where they should have started. Click any line to jump the video.
  */
 export function Timeline({
@@ -26,13 +26,13 @@ export function Timeline({
   const ticks = Array.from({ length: Math.floor(duration / step) + 1 }, (_, i) => i * step);
 
   return (
-    <figure className="rounded-xl border border-line bg-white p-5">
+    <figure className="rounded-xl border border-edge bg-panel p-5">
       <figcaption className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-semibold">How the dub lines up with the original</span>
         <span className="flex gap-4 text-[13px] text-muted">
-          <Legend className="bg-navy" label="Original speech" />
-          <Legend className="bg-saffron" label="Dubbed line" />
-          <Legend className="bg-[#b86e0a]" label="Sped up to fit" />
+          <Legend className="bg-violet" label="Original speech" />
+          <Legend className="bg-amber" label="Dubbed line" />
+          <Legend className="bg-hot" label="Sped up to fit" />
         </span>
       </figcaption>
 
@@ -44,7 +44,7 @@ export function Timeline({
               key={s.id}
               left={pct(s.start)}
               width={pct(s.end - s.start)}
-              className="bg-navy hover:bg-navy-soft"
+              className="bg-violet hover:brightness-110"
               label={`${formatTime(s.start)}  ${s.text}`}
               onClick={() => onSeek?.(s.start)}
             />
@@ -68,7 +68,7 @@ export function Timeline({
                 <Bar
                   left={pct(p.start)}
                   width={pct(p.duration)}
-                  className={fast ? "bg-[#b86e0a]" : "bg-saffron"}
+                  className={fast ? "bg-hot hover:brightness-110" : "bg-amber hover:brightness-110"}
                   label={`${formatTime(p.start)}  ${seg?.translation ?? ""}${
                     p.tempo > 1.001 ? `  (played at ${p.tempo.toFixed(2)}x)` : ""
                   }${p.drift > 0.25 ? `  (${p.drift.toFixed(1)} s late)` : ""}`}
@@ -93,7 +93,7 @@ export function Timeline({
 }
 
 function Lane({ children }: { children: React.ReactNode }) {
-  return <div className="relative h-7 rounded bg-paper">{children}</div>;
+  return <div className="relative h-7 rounded bg-raised">{children}</div>;
 }
 
 function Bar({

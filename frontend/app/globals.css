@@ -1,17 +1,20 @@
 @import "tailwindcss";
 
+/* Dark editing-suite palette. Violet marks the original audio track, amber the dub,
+   the way editors colour-code tracks. */
 @theme {
-  --color-ink: #0a1b33;
-  --color-navy: #132c52;
-  --color-navy-soft: #1d3d6e;
-  --color-paper: #f4f6fa;
-  --color-line: #dfe4ee;
-  --color-muted: #5b6b85;
-  --color-action: #2563eb;
-  --color-action-dark: #1d4fc4;
-  --color-saffron: #e8a33d;
-  --color-ok: #1f9d6b;
-  --color-bad: #c83c3c;
+  --color-canvas: #121216;
+  --color-panel: #1a1a20;
+  --color-raised: #23232b;
+  --color-edge: #2e2e38;
+  --color-fg: #ececf1;
+  --color-muted: #9d9dab;
+  --color-amber: #f5a524;
+  --color-amber-strong: #ffb93f;
+  --color-violet: #8b7cf6;
+  --color-hot: #f07a3a;
+  --color-ok: #3dd68c;
+  --color-bad: #f2555a;
 
   --font-sans: "IBM Plex Sans", "IBM Plex Sans Devanagari", "Noto Sans Kannada", "Noto Sans Tamil",
     "Noto Sans Telugu", "Noto Sans Malayalam", "Noto Sans Bengali", "Noto Sans Gujarati",
@@ -20,40 +23,59 @@
 
 html {
   font-feature-settings: "tnum" 1;
+  color-scheme: dark;
 }
 
 body {
-  @apply bg-paper text-ink antialiased;
+  @apply bg-canvas text-fg antialiased;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-action);
+  outline: 2px solid var(--color-amber);
   outline-offset: 2px;
 }
 
+::selection {
+  background: rgb(245 165 36 / 0.35);
+}
+
 .field {
-  @apply w-full rounded-md border border-line bg-white px-3 py-2.5 text-[15px] text-ink
-    placeholder:text-muted/70 focus:border-action focus:ring-2 focus:ring-action/15 focus:outline-none;
+  @apply w-full rounded-md border border-edge bg-raised px-3 py-2.5 text-[15px] text-fg
+    placeholder:text-muted/70 focus:border-amber focus:ring-2 focus:ring-amber/20 focus:outline-none;
 }
 
 .field-label {
-  @apply mb-1.5 block text-sm font-medium text-ink;
+  @apply mb-1.5 block text-sm font-medium text-fg;
 }
 
 .hint {
   @apply mt-1.5 text-[13px] leading-snug text-muted;
 }
 
+.btn-primary {
+  @apply rounded-md bg-amber px-5 py-3 text-[15px] font-semibold text-[#1a1206] hover:bg-amber-strong
+    disabled:cursor-not-allowed disabled:bg-raised disabled:text-muted;
+}
+
+/* Hero playhead: one sweep on load, then rests near the end of the clip. */
 @media (prefers-reduced-motion: no-preference) {
-  .script-rise {
-    animation: script-rise 900ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  .playhead {
+    animation: playhead 3.2s cubic-bezier(0.45, 0, 0.25, 1) 0.3s backwards;
+  }
+  .caption-dub {
+    animation: caption-in 0.5s ease-out 1.9s backwards;
   }
 }
 
-/* Only a "from" frame: each line settles at its own resting opacity. */
-@keyframes script-rise {
+@keyframes playhead {
+  from {
+    left: 76px;
+  }
+}
+
+@keyframes caption-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(6px);
   }
 }

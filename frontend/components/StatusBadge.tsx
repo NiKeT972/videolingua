@@ -1,8 +1,8 @@
 const STYLES: Record<string, string> = {
-  queued: "bg-slate-100 text-muted",
-  running: "bg-action/10 text-action",
-  completed: "bg-ok/10 text-ok",
-  failed: "bg-bad/10 text-bad",
+  queued: "bg-raised text-muted",
+  running: "bg-amber/15 text-amber",
+  completed: "bg-ok/15 text-ok",
+  failed: "bg-bad/15 text-bad",
 };
 
 const LABELS: Record<string, string> = {

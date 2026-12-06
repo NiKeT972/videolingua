@@ -6,16 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, formatTime, timeAgo, type JobSummary, type Language } from "@/lib/api";
 import { NATIVE, STAGE_HELP, VOICE_LABELS } from "@/lib/languages";
 import { useHealth } from "@/lib/useHealth";
+import { HeroTimeline } from "@/components/HeroTimeline";
 import { StatusBadge } from "@/components/StatusBadge";
-
-const GREETINGS = [
-  { text: "Hello", lang: "en" },
-  { text: "नमस्ते", lang: "hi" },
-  { text: "ನಮಸ್ಕಾರ", lang: "kn" },
-  { text: "வணக்கம்", lang: "ta" },
-  { text: "নমস্কার", lang: "bn" },
-  { text: "Bonjour", lang: "fr" },
-];
 
 const MAX_SECONDS = 600;
 
@@ -124,35 +116,27 @@ export default function Home() {
   return (
     <>
       {/* Hero */}
-      <section className="bg-ink text-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-14 pb-28 sm:px-8 md:grid-cols-[1.2fr_1fr] md:pt-20">
+      <section className="border-b border-edge bg-[radial-gradient(80%_60%_at_70%_0%,#1f1d2b_0%,transparent_70%)]">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-24 sm:px-8 md:grid-cols-[1fr_1.05fr] md:pt-20">
           <div>
-            <h1 className="max-w-xl text-4xl leading-[1.1] font-semibold tracking-tight sm:text-5xl">
+            <h1 className="max-w-xl text-4xl leading-[1.08] font-semibold tracking-tight sm:text-[52px]">
               Dub a video into the language your audience speaks.
             </h1>
-            <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-white/70">
+            <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-muted">
               Upload a clip. VideoLingua transcribes it, translates every line, checks the translation and
               records it in a new voice, timed to the original speaker. 10 Indian languages and 5 more.
             </p>
+            <a href="#start" className="btn-primary mt-8 inline-block">
+              Dub a video
+            </a>
           </div>
-          <ul aria-label="Greetings in supported languages" className="hidden select-none md:block">
-            {GREETINGS.map((g, i) => (
-              <li
-                key={g.lang}
-                lang={g.lang}
-                className="script-rise text-right text-[42px] leading-[1.25] font-semibold"
-                style={{ animationDelay: `${i * 90}ms`, opacity: 1 - i * 0.14 }}
-              >
-                {g.text}
-              </li>
-            ))}
-          </ul>
+          <HeroTimeline />
         </div>
       </section>
 
-      <div className="mx-auto -mt-16 grid max-w-6xl gap-8 px-5 pb-16 sm:px-8 lg:grid-cols-[1fr_300px]">
+      <div id="start" className="mx-auto grid max-w-6xl scroll-mt-6 gap-8 px-5 py-12 sm:px-8 lg:grid-cols-[1fr_300px]">
         {/* Form */}
-        <form onSubmit={submit} className="rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(10,27,51,0.06),0_12px_32px_-12px_rgba(10,27,51,0.18)]">
+        <form onSubmit={submit} className="rounded-xl border border-edge bg-panel">
           <Step n={1} title="Choose a video">
             {!file ? (
               <label
@@ -167,7 +151,7 @@ export default function Home() {
                   pickFile(e.dataTransfer.files[0]);
                 }}
                 className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-10 text-center transition-colors ${
-                  dragging ? "border-action bg-action/5" : "border-line hover:border-navy-soft"
+                  dragging ? "border-amber bg-amber/5" : "border-edge hover:border-muted"
                 }`}
               >
                 <input
@@ -187,7 +171,7 @@ export default function Home() {
                   src={preview ?? undefined}
                   muted
                   playsInline
-                  className="aspect-video w-full rounded-md bg-ink object-cover sm:w-56"
+                  className="aspect-video w-full rounded-md bg-black object-cover sm:w-56"
                   onLoadedMetadata={(e) => setVideoSeconds(e.currentTarget.duration)}
                 />
                 <div className="min-w-0 flex-1">
@@ -208,7 +192,7 @@ export default function Home() {
                       setPreview(null);
                       setVideoSeconds(null);
                     }}
-                    className="mt-2 text-sm font-medium text-action hover:underline"
+                    className="mt-2 text-sm font-medium text-amber hover:underline"
                   >
                     Choose a different video
                   </button>
@@ -233,7 +217,7 @@ export default function Home() {
                 </select>
                 <fieldset className="mt-5">
                   <legend className="field-label">Voice</legend>
-                  <div className="grid grid-cols-2 rounded-md border border-line p-0.5">
+                  <div className="grid grid-cols-2 rounded-md border border-edge p-0.5">
                     {(["female", "male"] as const).map((g) => (
                       <button
                         key={g}
@@ -241,7 +225,7 @@ export default function Home() {
                         aria-pressed={gender === g}
                         onClick={() => setGender(g)}
                         className={`rounded px-3 py-2 text-sm font-medium capitalize ${
-                          gender === g ? "bg-navy text-white" : "text-muted hover:text-ink"
+                          gender === g ? "bg-amber font-semibold text-[#1a1206]" : "text-muted hover:text-fg"
                         }`}
                       >
                         {g}
@@ -264,14 +248,14 @@ export default function Home() {
               </fieldset>
             </div>
 
-            <details className="group mt-6 rounded-lg border border-line">
+            <details className="group mt-6 rounded-lg border border-edge">
               <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium">
                 More options
                 <span className="text-muted transition-transform group-open:rotate-180" aria-hidden="true">
                   ▾
                 </span>
               </summary>
-              <div className="grid gap-5 border-t border-line px-4 py-5 sm:grid-cols-2">
+              <div className="grid gap-5 border-t border-edge px-4 py-5 sm:grid-cols-2">
                 <div>
                   <label className="field-label" htmlFor="engine">
                     Voice engine
@@ -297,7 +281,7 @@ export default function Home() {
                     step={5}
                     value={background}
                     onChange={(e) => setBackground(Number(e.target.value))}
-                    className="mt-2 w-full accent-navy"
+                    className="mt-2 w-full accent-amber"
                   />
                   <p className="hint">Keeps music and ambience, but the original voice stays faintly audible.</p>
                 </div>
@@ -320,7 +304,7 @@ export default function Home() {
                     type="checkbox"
                     checked={subtitles}
                     onChange={(e) => setSubtitles(e.target.checked)}
-                    className="mt-0.5 accent-navy"
+                    className="mt-0.5 accent-amber"
                   />
                   <span>
                     Add subtitles
@@ -333,7 +317,7 @@ export default function Home() {
                     checked={lipsync}
                     disabled={!health?.providers.lipsync}
                     onChange={(e) => setLipsync(e.target.checked)}
-                    className="mt-0.5 accent-navy"
+                    className="mt-0.5 accent-amber"
                   />
                   <span>
                     Lip-sync the speaker
@@ -366,7 +350,7 @@ export default function Home() {
             )}
 
             {server.phase !== "ready" && (
-              <p className="mb-4 rounded-md bg-saffron/10 px-3.5 py-2.5 text-sm text-ink">
+              <p className="mb-4 rounded-md border border-amber/30 bg-amber/10 px-3.5 py-2.5 text-sm text-fg">
                 {server.phase === "down"
                   ? "The server did not respond. Try again in a few minutes."
                   : "The server sleeps when nobody is using it and takes up to a minute to start. You can choose your video meanwhile."}
@@ -374,15 +358,15 @@ export default function Home() {
             )}
 
             {error && (
-              <p role="alert" className="mb-4 rounded-md bg-bad/10 px-3.5 py-2.5 text-sm text-bad">
+              <p role="alert" className="mb-4 rounded-md border border-bad/30 bg-bad/10 px-3.5 py-2.5 text-sm text-bad">
                 {error}
               </p>
             )}
 
             {uploading !== null ? (
               <div aria-live="polite">
-                <div className="h-2 overflow-hidden rounded-full bg-line">
-                  <div className="h-full bg-action transition-[width]" style={{ width: `${Math.round(uploading * 100)}%` }} />
+                <div className="h-2 overflow-hidden rounded-full bg-edge">
+                  <div className="h-full bg-amber transition-[width]" style={{ width: `${Math.round(uploading * 100)}%` }} />
                 </div>
                 <p className="mt-2 text-sm text-muted">
                   {uploading < 1 ? `Uploading ${Math.round(uploading * 100)}%` : "Upload done. Starting the dub."}
@@ -392,7 +376,7 @@ export default function Home() {
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="w-full rounded-md bg-action px-5 py-3 text-[15px] font-semibold text-white hover:bg-action-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted sm:w-auto"
+                className="btn-primary w-full sm:w-auto"
               >
                 Start dubbing{targetLang ? ` into ${targetLang.name}` : ""}
               </button>
@@ -401,16 +385,16 @@ export default function Home() {
         </form>
 
         {/* Sidebar */}
-        <aside className="space-y-10 lg:pt-20">
+        <aside className="space-y-10">
           <section>
-            <h2 className="text-sm font-semibold">Your recent dubs</h2>
+            <h2 className="text-sm font-semibold">Recent dubs</h2>
             {jobs.length === 0 ? (
-              <p className="mt-2 text-sm text-muted">Dubs you start appear here.</p>
+              <p className="mt-2 text-sm text-muted">Finished dubs appear here.</p>
             ) : (
-              <ul className="mt-2 divide-y divide-line border-y border-line">
+              <ul className="mt-2 divide-y divide-edge border-y border-edge">
                 {jobs.slice(0, 6).map((j) => (
                   <li key={j.id}>
-                    <Link href={`/jobs/${j.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:text-action">
+                    <Link href={`/jobs/${j.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:text-amber">
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{j.filename}</span>
                         <span className="text-xs text-muted">
@@ -427,7 +411,7 @@ export default function Home() {
 
           <section>
             <h2 className="text-sm font-semibold">What happens to your video</h2>
-            <ol className="mt-3 space-y-3 border-l-2 border-line pl-4 text-sm">
+            <ol className="mt-3 space-y-3 border-l-2 border-violet/50 pl-4 text-sm">
               {["transcribe", "translate", "qa", "voice", "assemble", "mux"].map((k) => (
                 <li key={k} className="text-muted">
                   {STAGE_HELP[k]}
@@ -443,9 +427,9 @@ export default function Home() {
 
 function Step({ n, title, last, children }: { n: number; title: string; last?: boolean; children: React.ReactNode }) {
   return (
-    <section className={`px-5 py-6 sm:px-8 sm:py-7 ${last ? "" : "border-b border-line"}`}>
+    <section className={`px-5 py-6 sm:px-8 sm:py-7 ${last ? "" : "border-b border-edge"}`}>
       <h2 className="mb-4 flex items-center gap-3 text-lg font-semibold tracking-tight">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-navy text-sm text-white">{n}</span>
+        <span className="grid h-7 w-7 place-items-center rounded-full border border-amber/60 text-sm text-amber">{n}</span>
         {title}
       </h2>
       {children}
@@ -482,15 +466,15 @@ function LanguageGroup({
               onClick={() => onChange(l.code)}
               className={`rounded-md border px-3 py-1.5 text-left transition-colors ${
                 selected
-                  ? "border-navy bg-navy text-white"
-                  : "border-line bg-white hover:border-navy-soft disabled:cursor-not-allowed disabled:opacity-40"
+                  ? "border-amber bg-amber/15 text-fg"
+                  : "border-edge bg-raised hover:border-muted disabled:cursor-not-allowed disabled:opacity-35"
               }`}
             >
               <span lang={l.code} className="block text-[15px] leading-tight font-medium">
                 {NATIVE[l.code] ?? l.name}
               </span>
               {NATIVE[l.code] !== l.name && (
-                <span className={`block text-[11px] ${selected ? "text-white/70" : "text-muted"}`}>{l.name}</span>
+                <span className={`block text-[11px] ${selected ? "text-amber" : "text-muted"}`}>{l.name}</span>
               )}
             </button>
           );
@@ -503,8 +487,8 @@ function LanguageGroup({
 function UploadIcon() {
   return (
     <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-      <rect x="3" y="8" width="30" height="20" rx="3" stroke="#132c52" strokeWidth="1.8" />
-      <path d="M15 14.5v7l6-3.5-6-3.5Z" fill="#e8a33d" />
+      <rect x="3" y="8" width="30" height="20" rx="3" stroke="#9d9dab" strokeWidth="1.8" />
+      <path d="M15 14.5v7l6-3.5-6-3.5Z" fill="#f5a524" />
     </svg>
   );
 }

@@ -65,12 +65,12 @@ export default function JobPage() {
   if (error)
     return (
       <Shell>
-        <p className="rounded-md bg-bad/10 p-4 text-bad">
+        <p className="rounded-md border border-bad/30 bg-bad/10 p-4 text-bad">
           {error === "Job not found."
             ? "This dub no longer exists. The free server clears old dubs when it restarts."
             : error}
         </p>
-        <Link href="/" className="mt-4 inline-block font-medium text-action hover:underline">
+        <Link href="/" className="mt-4 inline-block font-medium text-amber hover:underline">
           Start a new dub
         </Link>
       </Shell>
@@ -108,15 +108,15 @@ export default function JobPage() {
 
   return (
     <Shell>
-      <Link href="/" className="text-sm text-muted hover:text-action">
+      <Link href="/" className="text-sm text-muted hover:text-amber">
         ← New dub
       </Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{job.filename}</h1>
           <p className="mt-1 text-muted">
-            {source ? LANG_NAMES[source] ?? source : "Detecting language"} to{" "}
-            <span lang={target} className="font-medium text-ink">
+            {source ? `${LANG_NAMES[source] ?? source} to ` : "Dubbing into "}
+            <span lang={target} className="font-medium text-fg">
               {LANG_NAMES[target]} ({NATIVE[target]})
             </span>
             {job.duration_seconds ? `, ${formatTime(job.duration_seconds)} of video` : ""}
@@ -133,8 +133,8 @@ export default function JobPage() {
       {job.status === "failed" && (
         <div role="alert" className="mt-6 rounded-lg border border-bad/30 bg-bad/5 p-4 text-sm">
           <p className="font-semibold text-bad">The dub stopped at “{job.stages.find((s) => s.status === "failed")?.label ?? "a step"}”.</p>
-          <p className="mt-1 whitespace-pre-wrap text-ink">{job.error}</p>
-          <Link href="/" className="mt-3 inline-block font-medium text-action hover:underline">
+          <p className="mt-1 whitespace-pre-wrap text-fg">{job.error}</p>
+          <Link href="/" className="mt-3 inline-block font-medium text-amber hover:underline">
             Try another video
           </Link>
         </div>
@@ -147,24 +147,24 @@ export default function JobPage() {
               ref={videoRef}
               controls
               crossOrigin="anonymous"
-              className="aspect-video w-full rounded-xl bg-ink"
+              className="aspect-video w-full rounded-xl border border-edge bg-black"
               src={api.fileUrl(job.id, video)}
             >
               {vtt && <track kind="subtitles" srcLang={target} label={LANG_NAMES[target]} src={api.fileUrl(job.id, vtt)} default />}
             </video>
           ) : (
             active && (
-              <div className="grid aspect-video place-items-center rounded-xl bg-ink px-6 text-center text-white">
+              <div className="grid aspect-video place-items-center rounded-xl border border-edge bg-panel px-6 text-center">
                 <div className="w-full max-w-sm">
                   <p className="text-lg font-semibold">{current?.label ?? "Starting"}</p>
-                  <p className="mt-1 text-sm text-white/60">{current ? STAGE_HELP[current.key] : "Queued"}</p>
-                  <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/15">
+                  <p className="mt-1 text-sm text-muted">{current ? STAGE_HELP[current.key] : "Queued"}</p>
+                  <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-raised">
                     <div
-                      className="h-full bg-saffron transition-[width] duration-700"
+                      className="h-full bg-amber transition-[width] duration-700"
                       style={{ width: `${Math.max(4, Math.round(job.progress * 100))}%` }}
                     />
                   </div>
-                  <p className="mt-2 text-xs text-white/50">Short clips usually take 1 to 3 minutes</p>
+                  <p className="mt-2 text-xs text-muted">Short clips usually take 1 to 3 minutes</p>
                 </div>
               </div>
             )
@@ -175,18 +175,18 @@ export default function JobPage() {
           )}
 
           {job.segments.length > 0 && (
-            <section className="overflow-hidden rounded-xl border border-line bg-white">
-              <h2 className="border-b border-line px-5 py-3.5 font-semibold">Line by line</h2>
+            <section className="overflow-hidden rounded-xl border border-edge bg-panel">
+              <h2 className="border-b border-edge px-5 py-3.5 font-semibold">Line by line</h2>
               <div className="max-h-[520px] overflow-y-auto">
                 <table className="w-full text-[15px]">
-                  <thead className="sticky top-0 bg-paper text-left text-[13px] text-muted">
+                  <thead className="sticky top-0 bg-raised text-left text-[13px] text-muted">
                     <tr>
                       <th className="w-16 px-4 py-2 font-medium">Time</th>
                       <th className="px-4 py-2 font-medium">{source ? LANG_NAMES[source] : "Original"}</th>
                       <th className="px-4 py-2 font-medium">{LANG_NAMES[target]}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line">
+                  <tbody className="divide-y divide-edge">
                     {job.segments.map((s) => (
                       <tr key={s.id} className="align-top">
                         <td className="px-4 py-3">
@@ -194,7 +194,7 @@ export default function JobPage() {
                             type="button"
                             onClick={() => seek(s.start)}
                             disabled={!video}
-                            className="text-sm text-action enabled:hover:underline disabled:text-muted"
+                            className="text-sm text-amber enabled:hover:underline disabled:text-muted"
                           >
                             {formatTime(s.start)}
                           </button>
@@ -206,7 +206,7 @@ export default function JobPage() {
                             <p
                               key={n}
                               className={`mt-1 text-[13px] ${
-                                i.severity === "error" ? "text-bad" : i.severity === "warning" ? "text-[#9a5b06]" : "text-muted"
+                                i.severity === "error" ? "text-bad" : i.severity === "warning" ? "text-amber" : "text-muted"
                               }`}
                             >
                               {i.message}
@@ -250,8 +250,8 @@ export default function JobPage() {
                       download
                       className={
                         i === 0
-                          ? "flex w-full items-center justify-center rounded-md bg-action px-4 py-2.5 text-sm font-semibold text-white hover:bg-action-dark"
-                          : "text-sm text-action hover:underline"
+                          ? "btn-primary flex w-full items-center justify-center py-2.5 text-sm"
+                          : "text-sm text-amber hover:underline"
                       }
                     >
                       {i === 0 ? `Download ${label.toLowerCase()}` : label}
@@ -291,17 +291,17 @@ function Stepper({ stages }: { stages: Stage[] }) {
       {stages.map((s) => {
         const tone = {
           done: "bg-ok",
-          running: "bg-action animate-pulse",
+          running: "bg-amber animate-pulse",
           failed: "bg-bad",
-          skipped: "bg-line",
-          pending: "bg-line",
+          skipped: "bg-raised",
+          pending: "bg-raised",
         }[s.status];
         return (
           <li key={s.key} className="min-w-0">
             <span className={`block h-1.5 rounded-full ${tone}`} />
             <span
               className={`mt-2 block truncate text-[13px] ${
-                s.status === "running" ? "font-semibold text-ink" : s.status === "pending" || s.status === "skipped" ? "text-muted" : "text-ink"
+                s.status === "running" ? "font-semibold text-fg" : s.status === "pending" || s.status === "skipped" ? "text-muted" : "text-fg"
               }`}
             >
               {s.label}
@@ -320,7 +320,7 @@ function QaPanel({ job }: { job: Job }) {
   const qa = job.qa!;
   const errors = qa.counts.error ?? 0;
   const warnings = qa.counts.warning ?? 0;
-  const color = qa.score >= 90 ? "text-ok" : qa.score >= 70 ? "text-[#9a5b06]" : "text-bad";
+  const color = qa.score >= 90 ? "text-ok" : qa.score >= 70 ? "text-amber" : "text-bad";
   return (
     <section>
       <h2 className="font-semibold">Translation check</h2>
@@ -331,7 +331,7 @@ function QaPanel({ job }: { job: Job }) {
       <p className="mt-1 text-sm text-muted">
         {errors === 0 && warnings === 0
           ? "No problems found."
-          : `${errors ? `${errors} line${errors > 1 ? "s" : ""} need fixing` : ""}${errors && warnings ? ", " : ""}${
+          : `${errors ? `${errors} line${errors > 1 ? "s need" : " needs"} fixing` : ""}${errors && warnings ? ", " : ""}${
               warnings ? `${warnings} to review` : ""
             }. They are marked in the table.`}
       </p>

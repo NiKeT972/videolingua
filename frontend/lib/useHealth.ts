@@ -49,6 +49,9 @@ export function retryHealth() {
   poll(Date.now());
 }
 
+const SERVER_SNAPSHOT: ServerState = { phase: "checking" };
+
 export function useHealth(): ServerState {
-  return useSyncExternalStore(subscribe, () => state, () => ({ phase: "checking" }) as ServerState);
+  // Both snapshots must return stable objects, or React re-renders in a loop.
+  return useSyncExternalStore(subscribe, () => state, () => SERVER_SNAPSHOT);
 }
