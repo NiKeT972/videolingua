@@ -1,44 +1,71 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ServerStatus } from "@/components/ServerStatus";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "VideoLingua - AI video dubbing",
-  description: "Transcribe, translate, check and dub videos into Indian and global languages.",
+  title: "VideoLingua: dub videos into Indian and global languages",
+  description:
+    "Upload a video and get it back dubbed in Hindi, Kannada, Tamil and 12 more languages, with subtitles and a translation check.",
 };
+
+const FONTS =
+  "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700" +
+  "&family=IBM+Plex+Sans+Devanagari:wght@400;600&family=Noto+Sans+Kannada:wght@400;600" +
+  "&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&display=swap";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen">
-        <header className="bg-navy-900 text-white">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="grid h-8 w-8 place-items-center rounded-md bg-white text-sm font-bold text-navy-900">
-                VL
-              </span>
-              <span className="text-lg font-semibold tracking-tight">VideoLingua</span>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href={FONTS} />
+      </head>
+      <body className="flex min-h-screen flex-col">
+        <header className="bg-ink text-white">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+            <Link href="/" className="flex items-center gap-2.5" aria-label="VideoLingua home">
+              <Logo />
+              <span className="text-[17px] font-semibold tracking-tight">VideoLingua</span>
             </Link>
-            <nav className="flex gap-6 text-sm text-slate-300">
-              <Link href="/" className="hover:text-white">
-                New dub
-              </Link>
+            <div className="flex items-center gap-5 text-sm">
+              <ServerStatus />
               <a
                 href="https://github.com/NiKeT972/videolingua"
-                className="hover:text-white"
                 target="_blank"
                 rel="noreferrer"
+                className="hidden text-white/70 hover:text-white sm:inline"
               >
-                GitHub
+                Source code
               </a>
-            </nav>
+            </div>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-6 py-10">{children}</main>
-        <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-          AI-generated voices. Dubbed videos should be labelled as synthetic when shared.
+        <main className="flex-1">{children}</main>
+        <footer className="border-t border-line bg-white">
+          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-5 py-6 text-[13px] text-muted sm:px-8">
+            <p>Voices are AI-generated. Label dubbed videos as synthetic when you share them.</p>
+            <p>
+              Built by{" "}
+              <a className="text-ink underline-offset-2 hover:underline" href="https://niket-korgaonkar.vercel.app">
+                Niket Korgaonkar
+              </a>
+            </p>
+          </div>
         </footer>
       </body>
     </html>
+  );
+}
+
+function Logo() {
+  // Two offset speech lanes: the original line and its dub.
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <rect width="28" height="28" rx="6" fill="#fff" />
+      <rect x="5" y="8" width="12" height="4" rx="2" fill="#132c52" />
+      <rect x="10" y="16" width="13" height="4" rx="2" fill="#e8a33d" />
+    </svg>
   );
 }

@@ -1,14 +1,21 @@
 const STYLES: Record<string, string> = {
-  queued: "bg-slate-100 text-slate-600",
-  running: "bg-blue-50 text-blue-700",
-  completed: "bg-emerald-50 text-emerald-700",
-  failed: "bg-red-50 text-red-700",
+  queued: "bg-slate-100 text-muted",
+  running: "bg-action/10 text-action",
+  completed: "bg-ok/10 text-ok",
+  failed: "bg-bad/10 text-bad",
+};
+
+const LABELS: Record<string, string> = {
+  queued: "Waiting",
+  running: "Dubbing",
+  completed: "Ready",
+  failed: "Failed",
 };
 
 export function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium capitalize ${STYLES[status] ?? STYLES.queued}`}>
-      {status}
+    <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-medium ${STYLES[status] ?? STYLES.queued}`}>
+      {LABELS[status] ?? status}
     </span>
   );
 }

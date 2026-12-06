@@ -81,3 +81,5 @@ class Job(BaseModel):
     qa: QAReport | None = None
     timing: dict[str, float] = Field(default_factory=dict)  # summary of timing fit
     segments: list[Segment] = Field(default_factory=list)
+    # Where each dubbed line was placed: {"segment_id", "start", "duration", "tempo", "drift"}
+    placements: list[dict] = Field(default_factory=list)

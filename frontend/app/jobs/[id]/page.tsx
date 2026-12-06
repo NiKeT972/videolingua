@@ -2,23 +2,38 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, formatTime, type Job, type QAIssue, type Stage } from "@/lib/api";
+import { NATIVE, STAGE_HELP } from "@/lib/languages";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Timeline } from "@/components/Timeline";
 
-const TIMING_LABELS: Record<string, string> = {
-  segments: "Lines voiced",
-  sped_up: "Lines sped up",
-  mean_tempo: "Average speed",
-  max_tempo: "Fastest line",
-  max_drift_seconds: "Max delay (s)",
-  late_lines: "Lines > 0.25 s late",
+const LANG_NAMES: Record<string, string> = {
+  en: "English", hi: "Hindi", mr: "Marathi", bn: "Bengali", gu: "Gujarati", kn: "Kannada",
+  ml: "Malayalam", ta: "Tamil", te: "Telugu", pa: "Punjabi", od: "Odia", fr: "French",
+  es: "Spanish", de: "German", ja: "Japanese",
 };
+
+const PROVIDER_NAMES: Record<string, string> = {
+  "groq-whisper": "Whisper (Groq)",
+  "local-whisper": "Whisper (on this computer)",
+  sarvam: "Sarvam Translate",
+  "groq-llm": "GPT-OSS 120B (Groq)",
+  "local-indictrans2": "IndicTrans2 (on this computer)",
+  "edge-tts": "Microsoft neural voice",
+  "sarvam-bulbul": "Sarvam Bulbul",
+  "local-xtts-clone": "XTTS voice clone",
+  "fal-sync-lipsync": "Sync Lipsync 2.0",
+};
+
+const DOWNLOAD_ORDER = ["Lip-synced video", "Dubbed video", "Dubbed audio"];
 
 export default function JobPage() {
   const { id } = useParams<{ id: string }>();
   const [job, setJob] = useState<Job | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now() / 1000);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -30,7 +45,7 @@ export default function JobPage() {
         setJob(j);
         if (j.status === "queued" || j.status === "running") timer = setTimeout(poll, 1500);
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load job.");
+        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load this dub.");
       }
     };
     poll();
@@ -40,77 +55,160 @@ export default function JobPage() {
     };
   }, [id]);
 
-  if (error) return <p className="text-red-700">{error}</p>;
-  if (!job) return <p className="text-slate-500">Loading…</p>;
+  const active = job?.status === "queued" || job?.status === "running";
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(() => setNow(Date.now() / 1000), 1000);
+    return () => clearInterval(t);
+  }, [active]);
 
-  const video = job.artifacts["Lip-synced video"] ?? job.artifacts["Dubbed video"];
+  if (error)
+    return (
+      <Shell>
+        <p className="rounded-md bg-bad/10 p-4 text-bad">
+          {error === "Job not found."
+            ? "This dub no longer exists. The free server clears old dubs when it restarts."
+            : error}
+        </p>
+        <Link href="/" className="mt-4 inline-block font-medium text-action hover:underline">
+          Start a new dub
+        </Link>
+      </Shell>
+    );
+  if (!job)
+    return (
+      <Shell>
+        <p className="text-muted">Loading the dub…</p>
+      </Shell>
+    );
+
   const target = job.options.target_language;
+  const source = job.detected_language ?? (job.options.source_language === "auto" ? null : job.options.source_language);
+  const video = job.artifacts["Lip-synced video"] ?? job.artifacts["Dubbed video"];
   const vtt = job.artifacts[`Subtitles ${target} (VTT)`];
-  const issuesBySegment = new Map<number, QAIssue[]>();
+  const current = job.stages.find((s) => s.status === "running") ?? job.stages.find((s) => s.status === "pending");
+  const elapsed = (active ? now : job.updated_at) - job.created_at;
+
+  const issues = new Map<number, QAIssue[]>();
   job.qa?.issues.forEach((i) => {
-    if (i.segment_id !== null) issuesBySegment.set(i.segment_id, [...(issuesBySegment.get(i.segment_id) ?? []), i]);
+    if (i.segment_id !== null) issues.set(i.segment_id, [...(issues.get(i.segment_id) ?? []), i]);
+  });
+
+  const seek = (t: number) => {
+    if (!videoRef.current) return;
+    videoRef.current.currentTime = t;
+    videoRef.current.play().catch(() => {});
+  };
+
+  const downloads = Object.entries(job.artifacts).sort(([a], [b]) => {
+    const ia = DOWNLOAD_ORDER.indexOf(a);
+    const ib = DOWNLOAD_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   });
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link href="/" className="text-sm text-slate-500 hover:text-navy-700">← New dub</Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy-900">{job.filename}</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {job.detected_language ?? job.options.source_language} → {target}
-            {job.duration_seconds ? ` · ${formatTime(job.duration_seconds)}` : ""}
-            {Object.keys(job.providers).length > 0 &&
-              ` · ${Object.entries(job.providers).map(([k, v]) => `${k}: ${v}`).join(", ")}`}
+    <Shell>
+      <Link href="/" className="text-sm text-muted hover:text-action">
+        ← New dub
+      </Link>
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{job.filename}</h1>
+          <p className="mt-1 text-muted">
+            {source ? LANG_NAMES[source] ?? source : "Detecting language"} to{" "}
+            <span lang={target} className="font-medium text-ink">
+              {LANG_NAMES[target]} ({NATIVE[target]})
+            </span>
+            {job.duration_seconds ? `, ${formatTime(job.duration_seconds)} of video` : ""}
           </p>
         </div>
-        <StatusBadge status={job.status} />
+        <div className="flex items-center gap-3 text-sm text-muted">
+          {elapsed > 0 && <span>{active ? "Running for" : "Took"} {Math.round(elapsed)} s</span>}
+          <StatusBadge status={job.status} />
+        </div>
       </div>
 
+      <Stepper stages={job.stages} />
+
       {job.status === "failed" && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          <p className="font-semibold">The job failed.</p>
-          <p className="mt-1 whitespace-pre-wrap">{job.error}</p>
+        <div role="alert" className="mt-6 rounded-lg border border-bad/30 bg-bad/5 p-4 text-sm">
+          <p className="font-semibold text-bad">The dub stopped at “{job.stages.find((s) => s.status === "failed")?.label ?? "a step"}”.</p>
+          <p className="mt-1 whitespace-pre-wrap text-ink">{job.error}</p>
+          <Link href="/" className="mt-3 inline-block font-medium text-action hover:underline">
+            Try another video
+          </Link>
         </div>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
-        <div className="space-y-8">
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_300px]">
+        <div className="min-w-0 space-y-6">
           {video ? (
-            <div className="card overflow-hidden">
-              <video controls crossOrigin="anonymous" className="aspect-video w-full bg-black" src={api.fileUrl(job.id, video)}>
-                {vtt && <track kind="subtitles" srcLang={target} label={target} src={api.fileUrl(job.id, vtt)} default />}
-              </video>
-            </div>
+            <video
+              ref={videoRef}
+              controls
+              crossOrigin="anonymous"
+              className="aspect-video w-full rounded-xl bg-ink"
+              src={api.fileUrl(job.id, video)}
+            >
+              {vtt && <track kind="subtitles" srcLang={target} label={LANG_NAMES[target]} src={api.fileUrl(job.id, vtt)} default />}
+            </video>
           ) : (
-            job.status !== "failed" && (
-              <div className="card grid aspect-video place-items-center text-sm text-slate-500">
-                <div className="w-2/3">
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full bg-navy-700 transition-all" style={{ width: `${Math.round(job.progress * 100)}%` }} />
+            active && (
+              <div className="grid aspect-video place-items-center rounded-xl bg-ink px-6 text-center text-white">
+                <div className="w-full max-w-sm">
+                  <p className="text-lg font-semibold">{current?.label ?? "Starting"}</p>
+                  <p className="mt-1 text-sm text-white/60">{current ? STAGE_HELP[current.key] : "Queued"}</p>
+                  <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/15">
+                    <div
+                      className="h-full bg-saffron transition-[width] duration-700"
+                      style={{ width: `${Math.max(4, Math.round(job.progress * 100))}%` }}
+                    />
                   </div>
-                  <p className="mt-3 text-center">Working… {Math.round(job.progress * 100)}%</p>
+                  <p className="mt-2 text-xs text-white/50">Short clips usually take 1 to 3 minutes</p>
                 </div>
               </div>
             )
           )}
 
+          {job.placements?.length > 0 && job.duration_seconds && (
+            <Timeline segments={job.segments} placements={job.placements} duration={job.duration_seconds} onSeek={seek} />
+          )}
+
           {job.segments.length > 0 && (
-            <div className="card overflow-hidden">
-              <div className="border-b border-slate-200 px-5 py-3">
-                <h2 className="text-sm font-semibold text-navy-900">Transcript and translation</h2>
-              </div>
-              <div className="max-h-[480px] overflow-y-auto">
-                <table className="w-full text-sm">
-                  <tbody className="divide-y divide-slate-100">
+            <section className="overflow-hidden rounded-xl border border-line bg-white">
+              <h2 className="border-b border-line px-5 py-3.5 font-semibold">Line by line</h2>
+              <div className="max-h-[520px] overflow-y-auto">
+                <table className="w-full text-[15px]">
+                  <thead className="sticky top-0 bg-paper text-left text-[13px] text-muted">
+                    <tr>
+                      <th className="w-16 px-4 py-2 font-medium">Time</th>
+                      <th className="px-4 py-2 font-medium">{source ? LANG_NAMES[source] : "Original"}</th>
+                      <th className="px-4 py-2 font-medium">{LANG_NAMES[target]}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
                     {job.segments.map((s) => (
                       <tr key={s.id} className="align-top">
-                        <td className="w-20 px-4 py-3 font-mono text-xs text-slate-400">{formatTime(s.start)}</td>
-                        <td className="px-4 py-3 text-slate-600">{s.text}</td>
                         <td className="px-4 py-3">
-                          {s.translation || <span className="text-slate-400">—</span>}
-                          {issuesBySegment.get(s.id)?.map((i, n) => (
-                            <p key={n} className={`mt-1 text-xs ${i.severity === "error" ? "text-red-600" : i.severity === "warning" ? "text-amber-700" : "text-slate-500"}`}>
+                          <button
+                            type="button"
+                            onClick={() => seek(s.start)}
+                            disabled={!video}
+                            className="text-sm text-action enabled:hover:underline disabled:text-muted"
+                          >
+                            {formatTime(s.start)}
+                          </button>
+                        </td>
+                        <td className="px-4 py-3 text-muted">{s.text}</td>
+                        <td className="px-4 py-3" lang={target}>
+                          {s.translation || <span className="text-muted">Not translated</span>}
+                          {issues.get(s.id)?.map((i, n) => (
+                            <p
+                              key={n}
+                              className={`mt-1 text-[13px] ${
+                                i.severity === "error" ? "text-bad" : i.severity === "warning" ? "text-[#9a5b06]" : "text-muted"
+                              }`}
+                            >
                               {i.message}
                             </p>
                           ))}
@@ -120,87 +218,123 @@ export default function JobPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
           )}
         </div>
 
-        <aside className="space-y-6">
-          <div className="card p-5">
-            <h2 className="text-sm font-semibold text-navy-900">Pipeline</h2>
-            <ol className="mt-3 space-y-2">
-              {job.stages.map((s) => <StageRow key={s.key} stage={s} />)}
-            </ol>
-          </div>
-
-          {job.qa && (
-            <div className="card p-5">
-              <h2 className="text-sm font-semibold text-navy-900">Translation QA</h2>
-              <p className="mt-2 text-3xl font-semibold text-navy-900">
-                {job.qa.score}
-                <span className="text-base font-normal text-slate-400">/100</span>
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {job.qa.counts.error ?? 0} errors · {job.qa.counts.warning ?? 0} warnings · {job.qa.counts.info ?? 0} notes
-              </p>
-            </div>
-          )}
+        <aside className="space-y-8">
+          {job.qa && <QaPanel job={job} />}
 
           {Object.keys(job.timing).length > 1 && (
-            <div className="card p-5">
-              <h2 className="text-sm font-semibold text-navy-900">Timing fit</h2>
-              <dl className="mt-3 space-y-1.5 text-sm">
-                {Object.entries(TIMING_LABELS).map(([k, label]) =>
-                  k in job.timing ? (
-                    <div key={k} className="flex justify-between">
-                      <dt className="text-slate-500">{label}</dt>
-                      <dd className="font-medium">{k.includes("tempo") ? `${job.timing[k]}x` : job.timing[k]}</dd>
-                    </div>
-                  ) : null,
-                )}
-              </dl>
-            </div>
+            <section>
+              <h2 className="font-semibold">Timing</h2>
+              <p className="mt-1 text-sm text-muted">
+                {job.timing.sped_up
+                  ? `${job.timing.sped_up} of ${job.timing.segments} lines were sped up to fit, at most ${job.timing.max_tempo}x.`
+                  : "Every line fit without speeding up."}{" "}
+                {job.timing.late_lines
+                  ? `${job.timing.late_lines} started late, by up to ${job.timing.max_drift_seconds} s.`
+                  : "None started late."}
+              </p>
+            </section>
           )}
 
-          {Object.keys(job.artifacts).length > 0 && (
-            <div className="card p-5">
-              <h2 className="text-sm font-semibold text-navy-900">Downloads</h2>
-              <ul className="mt-3 space-y-1.5 text-sm">
-                {Object.entries(job.artifacts).map(([label, name]) => (
+          {downloads.length > 0 && (
+            <section>
+              <h2 className="font-semibold">Downloads</h2>
+              <ul className="mt-2 space-y-1.5">
+                {downloads.map(([label, name], i) => (
                   <li key={name}>
-                    <a href={api.fileUrl(job.id, name)} className="text-navy-700 hover:underline" download>
-                      {label}
+                    <a
+                      href={api.fileUrl(job.id, name)}
+                      download
+                      className={
+                        i === 0
+                          ? "flex w-full items-center justify-center rounded-md bg-action px-4 py-2.5 text-sm font-semibold text-white hover:bg-action-dark"
+                          : "text-sm text-action hover:underline"
+                      }
+                    >
+                      {i === 0 ? `Download ${label.toLowerCase()}` : label}
                     </a>
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
+          )}
+
+          {Object.keys(job.providers).length > 0 && (
+            <section>
+              <h2 className="font-semibold">Made with</h2>
+              <dl className="mt-2 space-y-1 text-sm">
+                {Object.entries(job.providers).map(([stage, p]) => (
+                  <div key={stage} className="flex justify-between gap-3">
+                    <dt className="text-muted capitalize">{stage === "voice" ? "Voice" : stage}</dt>
+                    <dd className="text-right">{PROVIDER_NAMES[p] ?? p}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           )}
         </aside>
       </div>
-    </div>
+    </Shell>
   );
 }
 
-const DOT: Record<Stage["status"], string> = {
-  pending: "border-slate-300 bg-white",
-  running: "border-navy-700 bg-navy-700 animate-pulse",
-  done: "border-emerald-500 bg-emerald-500",
-  skipped: "border-slate-300 bg-slate-200",
-  failed: "border-red-500 bg-red-500",
-};
+function Shell({ children }: { children: React.ReactNode }) {
+  return <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-10">{children}</div>;
+}
 
-function StageRow({ stage }: { stage: Stage }) {
+function Stepper({ stages }: { stages: Stage[] }) {
   return (
-    <li className="flex items-center justify-between gap-3 text-sm">
-      <span className="flex items-center gap-2.5">
-        <span className={`h-2.5 w-2.5 rounded-full border-2 ${DOT[stage.status]}`} />
-        <span className={stage.status === "pending" || stage.status === "skipped" ? "text-slate-400" : "text-slate-800"}>
-          {stage.label}
-        </span>
-      </span>
-      <span className="text-xs text-slate-400">
-        {stage.status === "skipped" ? stage.detail || "skipped" : stage.seconds !== null ? `${stage.seconds}s` : ""}
-      </span>
-    </li>
+    <ol className="mt-6 grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-8" aria-label="Progress">
+      {stages.map((s) => {
+        const tone = {
+          done: "bg-ok",
+          running: "bg-action animate-pulse",
+          failed: "bg-bad",
+          skipped: "bg-line",
+          pending: "bg-line",
+        }[s.status];
+        return (
+          <li key={s.key} className="min-w-0">
+            <span className={`block h-1.5 rounded-full ${tone}`} />
+            <span
+              className={`mt-2 block truncate text-[13px] ${
+                s.status === "running" ? "font-semibold text-ink" : s.status === "pending" || s.status === "skipped" ? "text-muted" : "text-ink"
+              }`}
+            >
+              {s.label}
+            </span>
+            <span className="block text-[11px] text-muted">
+              {s.status === "skipped" ? "Off" : s.status === "done" && s.seconds !== null ? `${s.seconds.toFixed(1)} s` : s.status === "running" ? "Working" : " "}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function QaPanel({ job }: { job: Job }) {
+  const qa = job.qa!;
+  const errors = qa.counts.error ?? 0;
+  const warnings = qa.counts.warning ?? 0;
+  const color = qa.score >= 90 ? "text-ok" : qa.score >= 70 ? "text-[#9a5b06]" : "text-bad";
+  return (
+    <section>
+      <h2 className="font-semibold">Translation check</h2>
+      <p className={`mt-1 text-4xl font-semibold tracking-tight ${color}`}>
+        {qa.score}
+        <span className="text-lg font-normal text-muted"> / 100</span>
+      </p>
+      <p className="mt-1 text-sm text-muted">
+        {errors === 0 && warnings === 0
+          ? "No problems found."
+          : `${errors ? `${errors} line${errors > 1 ? "s" : ""} need fixing` : ""}${errors && warnings ? ", " : ""}${
+              warnings ? `${warnings} to review` : ""
+            }. They are marked in the table.`}
+      </p>
+    </section>
   );
 }

@@ -55,6 +55,16 @@ export interface Job {
   qa: QAReport | null;
   timing: Record<string, number>;
   segments: Segment[];
+  placements: Placement[];
+  updated_at: number;
+}
+
+export interface Placement {
+  segment_id: number;
+  start: number;
+  duration: number;
+  tempo: number;
+  drift: number;
 }
 
 export interface JobSummary {
@@ -103,13 +113,36 @@ export const api = {
   jobs: () => getJSON<JobSummary[]>("/api/jobs"),
   job: (id: string) => getJSON<Job>(`/api/jobs/${id}`),
   fileUrl: (id: string, name: string) => `${API_URL}/api/jobs/${id}/files/${encodeURIComponent(name)}`,
-  async createJob(form: FormData, accessCode?: string): Promise<Job> {
-    const headers: HeadersInit = accessCode ? { "X-Access-Code": accessCode } : {};
-    const res = await fetch(`${API_URL}/api/jobs`, { method: "POST", body: form, headers });
-    if (!res.ok) throw new Error(await errorText(res));
-    return res.json();
+  /** Upload with progress reporting (fetch cannot report upload progress). */
+  createJob(form: FormData, accessCode: string | undefined, onProgress: (fraction: number) => void): Promise<Job> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API_URL}/api/jobs`);
+      if (accessCode) xhr.setRequestHeader("X-Access-Code", accessCode);
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+      xhr.onload = () => {
+        let body: { detail?: unknown } & Partial<Job> = {};
+        try {
+          body = JSON.parse(xhr.responseText);
+        } catch {
+          /* non-JSON error page */
+        }
+        if (xhr.status >= 200 && xhr.status < 300) resolve(body as Job);
+        else reject(new Error(typeof body.detail === "string" ? body.detail : `Upload failed (${xhr.status}).`));
+      };
+      xhr.onerror = () => reject(new Error("The upload was interrupted. Check your connection and try again."));
+      xhr.send(form);
+    });
   },
 };
+
+export function timeAgo(epochSeconds: number): string {
+  const s = Math.max(0, Date.now() / 1000 - epochSeconds);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} d ago`;
+}
 
 export function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);

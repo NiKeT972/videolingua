@@ -36,6 +36,7 @@ def test_full_pipeline(settings, sample_video, fake_providers):
     # QA caught the empty third line; numbers survived.
     assert done.qa.counts["error"] == 1 and not done.qa.passed
     # The 2.3 s clip had to be sped up to fit its slot.
+    assert len(done.placements) == 2 and {"start", "tempo"} <= done.placements[0].keys()
     assert done.timing["sped_up"] >= 1 and done.timing["max_tempo"] <= settings.max_speedup
 
     results = store.paths(job.id)["results"]

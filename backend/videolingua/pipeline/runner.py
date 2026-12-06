@@ -192,6 +192,7 @@ class Runner:
             build_track(placements, fitted, job.duration_seconds, results / "dub_audio.wav", SAMPLE_RATE)
             job.artifacts["Dubbed audio"] = "dub_audio.wav"
             job.timing = timing.summarize(placements, job.duration_seconds)
+            job.placements = [vars(p) for p in placements]
 
             if opts.subtitles:
                 by_id = {s.id: s for s in job.segments}
